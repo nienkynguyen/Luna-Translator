@@ -1,0 +1,47 @@
+
+name: Build Luna iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+
+    steps:
+      - name: Download source code
+        uses: actions/checkout@v4
+        with:
+          repository: VUILabsAI/Luna-Translator
+          ref: v0.3.4
+          persist-credentials: false
+
+      - name: Build iPhone application
+        run: |
+          xcodebuild \
+            -project ios/LunaCommunity.xcodeproj \
+            -scheme LunaCommunity \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Create IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/LunaCommunity.app Payload/
+          zip -qry LunaCommunity.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: LunaCommunity-iOS
+          path: LunaCommunity.ipa
